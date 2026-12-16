@@ -11,7 +11,7 @@ grant select, insert, update, delete on
   to authenticated;
 
 insert into public.admins (user_id)
-select id from auth.users where email = 'you@example.com'  -- your admin email on conflict do nothing;
+select id from auth.users where email = 'you@example.com' on conflict do nothing;  -- put your admin email here
 
 -- ---------------------------------------------------------------- blog
 insert into public.posts (id, title, slug, excerpt, content, cover_url, status, published_at) values
