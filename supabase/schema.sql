@@ -183,8 +183,12 @@ begin
   values (v_id, trim(p_name), trim(coalesce(p_email,'')), trim(coalesce(p_phone,'')), left(coalesce(p_service,'Consultation'), 80), p_starts_at, left(coalesce(p_notes,''), 2000));
 end $$;
 
+-- ---------------------------------------------------------------- checkout notes (pickup or delivery, address)
+alter table public.orders add column if not exists note text not null default '';
+
+drop function if exists public.place_order(text,text,text,jsonb);
 -- p_items: [{"id": "<product uuid>", "qty": 2}]. Prices always come from the database.
-create or replace function public.place_order(p_name text, p_email text, p_phone text, p_items jsonb)
+create or replace function public.place_order(p_name text, p_email text, p_phone text, p_items jsonb, p_note text default '')
 returns void language plpgsql security definer set search_path = ''
 as $$
 declare v_contact uuid; v_order uuid; v_item jsonb; v_product public.products; v_qty int; v_total bigint := 0;
@@ -192,8 +196,8 @@ begin
   perform public.check_person(p_name, p_email, p_phone);
   if jsonb_typeof(p_items) is distinct from 'array' or jsonb_array_length(p_items) not between 1 and 30 then raise exception 'Your cart is empty.'; end if;
   v_contact := public.find_or_create_contact(trim(p_name), trim(coalesce(p_email,'')), trim(coalesce(p_phone,'')), 'order');
-  insert into public.orders (contact_id, name, email, phone)
-  values (v_contact, trim(p_name), trim(coalesce(p_email,'')), trim(coalesce(p_phone,''))) returning id into v_order;
+  insert into public.orders (contact_id, name, email, phone, note)
+  values (v_contact, trim(p_name), trim(coalesce(p_email,'')), trim(coalesce(p_phone,'')), left(coalesce(p_note,''), 500)) returning id into v_order;
   for v_item in select * from jsonb_array_elements(p_items) loop
     select * into v_product from public.products where id = (v_item->>'id')::uuid and active;
     v_qty := (v_item->>'qty')::int;
@@ -233,7 +237,7 @@ revoke execute on function public.find_or_create_contact(text,text,text,text) fr
 revoke execute on function public.check_person(text,text,text) from public, anon, authenticated;
 grant execute on function public.submit_lead(text,text,text,text) to anon, authenticated;
 grant execute on function public.book_appointment(text,text,text,text,timestamptz,text) to anon, authenticated;
-grant execute on function public.place_order(text,text,text,jsonb) to anon, authenticated;
+grant execute on function public.place_order(text,text,text,jsonb,text) to anon, authenticated;
 grant execute on function public.chat_send(uuid,text) to anon, authenticated;
 grant execute on function public.is_admin() to anon, authenticated;
 

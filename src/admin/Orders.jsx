@@ -145,6 +145,7 @@ export default function Orders({ go }) {
         {current && (
           <>
             <ErrorNote error={orders.error} />
+            {current.note && <p className="mb-4 rounded-2xl bg-night p-3 text-sm"><span className="block text-xs text-bone/60">Checkout note</span>{current.note}</p>}
             {current.status === 'cancelled' ? <p className="rounded-2xl bg-night p-3 text-sm">This order was cancelled.</p> : (
               <ol className="relative mb-2 grid grid-cols-3">
                 <span className="absolute left-[16.6%] right-[16.6%] top-2.5 h-0.5 bg-bone/15">
