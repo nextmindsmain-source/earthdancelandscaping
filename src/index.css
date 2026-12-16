@@ -14,6 +14,37 @@
 }
 
 html { background: #071f17; overflow-x: clip; }
+
+/* Admin light theme: same brand, swapped roles (night = page, bone = text). Set only while /admin is open. */
+html[data-admin-theme="light"] {
+  --color-night: #eef0e2;
+  --color-moss: #fbfcf6;
+  --color-forest: #dbe5c9;
+  --color-leaf: #c3d8bc;
+  --color-olive: #59660f;
+  --color-bone: #0b2d21;
+  background: #eef0e2;
+  color-scheme: light;
+}
+html[data-admin-theme="light"] :is(.text-red-200, .text-red-300) { color: #9f1d1d; }
+html[data-admin-theme="dark"] { color-scheme: dark; }
+
+/* Admin accent colours: pale on dark, deeper on light so text stays readable. */
+html[data-admin-accent="sage"] { --color-olive: #8fc7a4; }
+html[data-admin-accent="sand"] { --color-olive: #d9c27a; }
+html[data-admin-accent="clay"] { --color-olive: #e2a07a; }
+html[data-admin-theme="light"][data-admin-accent="sage"] { --color-olive: #2c6b4f; }
+html[data-admin-theme="light"][data-admin-accent="sand"] { --color-olive: #75590f; }
+html[data-admin-theme="light"][data-admin-accent="clay"] { --color-olive: #8f4a24; }
+html[data-admin-heading="sans"] { --font-display: var(--font-sans); }
+
+/* Printing shows only the receipt. */
+.receipt { display: none; }
+@media print {
+  body:has(.receipt) > :not(.receipt) { display: none !important; }
+  body:has(.receipt), html:has(.receipt) { background: #fff !important; }
+  .receipt { display: block; color: #111; padding: 2rem; font-size: 14px; }
+}
 html.lenis, html.lenis body { height: auto; }
 .lenis.lenis-smooth { scroll-behavior: auto !important; }
 body {

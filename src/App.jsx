@@ -9,11 +9,13 @@ import ScrollReveal from './components/ScrollReveal'
 import Magnet from './components/Magnet'
 import Fireflies from './components/Fireflies'
 import ScrubVideo, { STILL_GATES } from './components/ScrubVideo'
+import ChatWidget from './public/ChatWidget'
+import { supabase } from './lib/supabase'
 
 gsap.registerPlugin(ScrollTrigger, useGSAP)
 ScrollTrigger.config({ ignoreMobileResize: true })
 
-const NAV = [['Work', '#work'], ['Maintenance', '#care'], ['About', '#about'], ['Contact', '#contact']]
+const NAV = [['Work', '#work'], ['Maintenance', '#care'], ['About', '#about'], ['Blog', '/blog'], ['Shop', '/shop'], ['Contact', '#contact']]
 
 const PHONE = '(905) 321 1482'
 const PHONE_HREF = 'tel:+19053211482'
@@ -72,7 +74,7 @@ function Nav() {
   return (
     <header className="fixed inset-x-0 top-0 z-50">
       {open && (
-        <nav id="mobile-menu" aria-label="Mobile" className="fixed inset-0 flex h-dvh flex-col justify-center gap-6 bg-night px-6 md:hidden">
+        <nav id="mobile-menu" aria-label="Mobile" className="fixed inset-0 flex h-dvh flex-col justify-center gap-6 bg-night px-6 lg:hidden">
           {NAV.map(([t, h]) => (
             <a key={t} href={h} onClick={() => setOpen(false)} className="font-display text-5xl text-bone">{t}</a>
           ))}
@@ -84,7 +86,7 @@ function Nav() {
       <a href="#top" className="block rounded-xl bg-bone/95 px-3 py-1.5 backdrop-blur" aria-label="Earthdance Landscaping home">
         <img src="/img/logo.png" alt="Earthdance Landscaping" className="h-9 w-auto md:h-11" />
       </a>
-      <nav className="hidden items-center gap-8 md:flex" aria-label="Primary">
+      <nav className="hidden items-center gap-6 lg:flex xl:gap-8" aria-label="Primary">
         {NAV.map(([t, h]) => (
           <a key={t} href={h} className="label text-bone/80 transition-colors hover:text-olive">{t}</a>
         ))}
@@ -95,7 +97,7 @@ function Nav() {
           <span className="md:hidden">Call</span><span className="hidden md:inline">{PHONE}</span>
         </a>
       </Magnet>
-      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-controls="mobile-menu" aria-label={open ? 'Close menu' : 'Open menu'} className="flex h-11 w-11 flex-col items-center justify-center gap-1.5 rounded-full border border-bone/40 bg-night/60 backdrop-blur md:hidden">
+      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-controls="mobile-menu" aria-label={open ? 'Close menu' : 'Open menu'} className="flex h-11 w-11 flex-col items-center justify-center gap-1.5 rounded-full border border-bone/40 bg-night/60 backdrop-blur lg:hidden">
         <span className={`h-px w-5 bg-bone transition-transform ${open ? 'translate-y-[3.5px] rotate-45' : ''}`} />
         <span className={`h-px w-5 bg-bone transition-transform ${open ? '-translate-y-[3.5px] -rotate-45' : ''}`} />
       </button>
@@ -333,6 +335,19 @@ function Numbers() {
 
 function Contact() {
   const [sent, setSent] = useState(false)
+  const [sending, setSending] = useState(false)
+  const [error, setError] = useState('')
+  const submit = async (e) => {
+    e.preventDefault()
+    const f = new FormData(e.currentTarget)
+    const reach = f.get('contact').trim()
+    const isEmail = reach.includes('@')
+    setSending(true)
+    const { error } = await supabase.rpc('submit_lead', { p_name: f.get('name'), p_email: isEmail ? reach : '', p_phone: isEmail ? '' : reach, p_message: f.get('msg') })
+    setSending(false)
+    setError(error ? `We could not send that. Please call ${PHONE}.` : '')
+    if (!error) setSent(true)
+  }
   const root = useRef(null)
   useGSAP(() => {
     gsap.from('.cta-bg', { scale: 1.25, ease: 'none', scrollTrigger: { trigger: root.current, start: 'top bottom', end: 'bottom bottom', scrub: true } })
@@ -352,16 +367,18 @@ function Contact() {
         </div>
         <form
           className="space-y-4 self-end"
-          onSubmit={(e) => { e.preventDefault(); setSent(true) }}
+          onSubmit={submit}
         >
           {sent ? (
-            <p className="rounded-2xl border border-olive/50 bg-night/60 p-8 font-display text-3xl">Thank you. For now, please call {PHONE} and we will pick it up from there.</p>
+            <p className="rounded-2xl border border-olive/50 bg-night/60 p-8 font-display text-3xl">Thank you. We have your request and will be in touch.</p>
           ) : (
             <>
               <label className="block"><span className="label mb-2 block text-bone/70">Name</span><input required name="name" autoComplete="name" className={field} placeholder="Your name" /></label>
               <label className="block"><span className="label mb-2 block text-bone/70">Phone or email</span><input required name="contact" className={field} placeholder="How should we reach you?" /></label>
               <label className="block"><span className="label mb-2 block text-bone/70">Your project</span><textarea required name="msg" rows="4" className={field} placeholder="Garden, patio, water feature, maintenance, snow..." /></label>
-              <button type="submit" className="inline-flex min-h-12 items-center rounded-full bg-olive px-8 py-3 text-sm font-bold text-night transition-transform hover:scale-105">Request a consultation</button>
+              {error && <p role="alert" className="text-red-300">{error}</p>}
+              <button type="submit" disabled={sending} className="inline-flex min-h-12 items-center rounded-full bg-olive px-8 py-3 text-sm font-bold text-night transition-transform hover:scale-105 disabled:opacity-50">Request a consultation</button>
+              <a href="/book" className="label ml-5 text-bone/80 hover:text-olive">Or pick a time</a>
             </>
           )}
         </form>
@@ -414,6 +431,7 @@ export default function App() {
         <Contact />
       </main>
       <Footer />
+      <ChatWidget />
     </div>
   )
 }
